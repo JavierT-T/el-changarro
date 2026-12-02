@@ -26,92 +26,81 @@
 
     <!-- Contenido Principal -->
     <main class="main-container">
-        <!-- Encabezado y Buscador -->
         <div class="search-section">
             <h2>Comercios Locales</h2>
             <div class="search-controls">
-                <input type="text" placeholder="Buscar comercios cerca de ti..." class="search-bar">
-                <button class="btn-filter" title="Filtrar">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-                    </svg>
-                </button>
+                <input type="text" id="inputBuscar" placeholder="Buscar comercios o promociones..." class="search-bar">
+                <button type="button" id="btnAbrirForm" class="btn-add-inline" title="Agregar">+ Agregar</button>
             </div>
         </div>
 
-        <!-- Cuadrícula de Comercios (2 columnas como en el diseño) -->
-        <div class="shops-grid">
-            
-            <!-- Tarjeta 1 -->
-            <div class="shop-card">
-                <div class="shop-header">
-                    <div class="shop-avatar avatar-coffee">☕</div>
-                    <div class="shop-title-info">
-                        <h3>El Café Artesanal</h3>
-                        <p class="shop-rating">⭐ <strong>4.8</strong> <span>(312 reseñas)</span></p>
-                    </div>
-                </div>
-                <hr class="card-divider">
-                <div class="shop-details">
-                    <p>📍 Av. Maple 123, Centro</p>
-                    <p>🕒 Abierto: 7:00 AM - 6:00 PM</p>
-                </div>
-                <a href="catalogo-1.html" class="btn-shop">Ver Perfil</a>
-            </div>
-
-            <!-- Tarjeta 2 -->
-            <div class="shop-card">
-                <div class="shop-header">
-                    <div class="shop-avatar avatar-wood">🪵</div>
-                    <div class="shop-title-info">
-                        <h3>Maderas y Oficios</h3>
-                        <p class="shop-rating">⭐ <strong>4.9</strong> <span>(215 reseñas)</span></p>
-                    </div>
-                </div>
-                <hr class="card-divider">
-                <div class="shop-details">
-                    <p>📍 Calle Roble 45, Col. Norte</p>
-                    <p>🕒 Abierto: 10:00 AM - 7:00 PM</p>
-                </div>
-                <a href="catalogo-1.html" class="btn-shop">Ver Perfil</a>
-            </div>
-
-            <!-- Tarjeta 3 -->
-            <div class="shop-card">
-                <div class="shop-header">
-                    <div class="shop-avatar avatar-market">🌿</div>
-                    <div class="shop-title-info">
-                        <h3>Mercado Verde</h3>
-                        <p class="shop-rating">⭐ <strong>4.6</strong> <span>(188 reseñas)</span></p>
-                    </div>
-                </div>
-                <hr class="card-divider">
-                <div class="shop-details">
-                    <p>📍 Blvd. del Parque 210</p>
-                    <p>🕒 Abierto: 8:00 AM - 8:00 PM</p>
-                </div>
-                <a href="catalogo-1.html" class="btn-shop">Ver Perfil</a>
-            </div>
-
-            <!-- Tarjeta 4 -->
-            <div class="shop-card">
-                <div class="shop-header">
-                    <div class="shop-avatar avatar-books">📖</div>
-                    <div class="shop-title-info">
-                        <h3>El Rincón del Libro</h3>
-                        <p class="shop-rating">⭐ <strong>4.7</strong> <span>(145 reseñas)</span></p>
-                    </div>
-                </div>
-                <hr class="card-divider">
-                <div class="shop-details">
-                    <p>📍 Calzada del Río 88</p>
-                    <p>🕒 Abierto: 9:00 AM - 8:00 PM</p>
-                </div>
-                <a href="catalogo-1.html" class="btn-shop">Ver Perfil</a>
-            </div>
-
-        </div>
+        <div class="shops-grid" id="gridComercios"></div>
     </main>
 
+    <!-- Cuadrito para agregar datos (NoSQL - independiente de SQL) -->
+    <div class="modal-bg" id="modalForm">
+        <div class="modal-card">
+            <div class="modal-top">
+                <h3>Agregar Registro</h3>
+                <button type="button" class="modal-close" onclick="cerrarModal('modalForm')">&times;</button>
+            </div>
+            <form id="formRegistro">
+                <div class="campo">
+                    <label for="nombreReg">Nombre del comercio o servicio</label>
+                    <input type="text" id="nombreReg" placeholder="Ej. Taller Mecánico López" required>
+                </div>
+                <div class="campo">
+                    <label for="promoReg">Promoción o detalle principal</label>
+                    <input type="text" id="promoReg" placeholder="Ej. Revisión de frenos al 2x1" required>
+                </div>
+                <div class="campo">
+                    <label for="ubicacionReg">Ubicación / Modalidad</label>
+                    <input type="text" id="ubicacionReg" placeholder="Ej. Calle Norte 120 / A domicilio" required>
+                </div>
+                <div class="campo">
+                    <label for="horarioReg">Horario</label>
+                    <input type="text" id="horarioReg" placeholder="Ej. 8:00 AM - 6:00 PM" required>
+                </div>
+                <div class="campo">
+                    <label for="imagenReg">Foto / Imagen (opcional, URL)</label>
+                    <input type="url" id="imagenReg" placeholder="https://... (si lo dejas vacío, usa ícono de usuario)">
+                </div>
+
+                <div class="extra-box">
+                    <div class="extra-head">
+                        <label class="extra-label">Campos extra (NoSQL)</label>
+                        <button type="button" class="btn-link-add" onclick="agregarCampoExtra()">+ Campo</button>
+                    </div>
+                    <div id="camposExtra">
+                        <div class="fila-extra">
+                            <input type="text" placeholder="Dato (ej. Especialidad)" class="extra-k">
+                            <input type="text" placeholder="Valor (ej. Frenos y suspensión)" class="extra-v">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-pie">
+                    <button type="button" class="btn-cancel" onclick="cerrarModal('modalForm')">Cancelar</button>
+                    <button type="submit" class="btn-submit-pill">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Cuadrito para ver promoción y detalles -->
+    <div class="modal-bg" id="modalInfo">
+        <div class="modal-card">
+            <div class="modal-top">
+                <h3 id="infoTitulo">Detalle</h3>
+                <button type="button" class="modal-close" onclick="cerrarModal('modalInfo')">&times;</button>
+            </div>
+            <div id="infoCuerpo"></div>
+            <div class="modal-pie">
+                <button type="button" class="btn-submit-pill" onclick="cerrarModal('modalInfo')">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="FrontEnd/FrontComercios_Locales.js"></script>
 </body>
 </html>
