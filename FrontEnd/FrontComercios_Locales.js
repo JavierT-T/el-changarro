@@ -22,6 +22,14 @@ function crearSvgUsuario() {
     return temp.firstElementChild;
 }
 
+function escaparAtributo(valor) {
+    return String(valor ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
+
 function renderAvatar(item) {
     const extras = item.extras && typeof item.extras === "object" ? item.extras : {};
     const urlImagen = (
@@ -36,8 +44,8 @@ function renderAvatar(item) {
     if (urlImagen) {
         return `
             <img
-                src="${urlImagen}"
-                alt="Foto de ${item.nombre || item.titulo || "usuario"}"
+                src="${escaparAtributo(urlImagen)}"
+                alt="Foto de ${escaparAtributo(item.nombre || item.titulo || "usuario")}"
                 class="avatar-foto"
                 onerror="this.replaceWith(crearSvgUsuario())"
             >
@@ -84,6 +92,35 @@ function pintarTarjetas(lista) {
         const card = document.createElement("div");
         card.className = "shop-card";
         card.innerHTML = `
+            <div class="card-top-actions">
+                <button
+                    type="button"
+                    class="btn-circle-action btn-edit-circle"
+                    title="Editar comercio"
+                    aria-label="Editar comercio"
+                    onclick="abrirEditar('${item._id}')"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                    </svg>
+                </button>
+                <button
+                    type="button"
+                    class="btn-circle-action btn-delete-circle"
+                    title="Eliminar comercio"
+                    aria-label="Eliminar comercio"
+                    onclick="eliminarComercio('${item._id}')"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 6h18"></path>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path>
+                        <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        <line x1="10" y1="11" x2="10" y2="17"></line>
+                        <line x1="14" y1="11" x2="14" y2="17"></line>
+                    </svg>
+                </button>
+            </div>
             <div class="shop-header">
                 <div class="shop-avatar">${renderAvatar(item)}</div>
                 <div class="shop-title-info">
@@ -103,6 +140,94 @@ function pintarTarjetas(lista) {
         grid.appendChild(card);
     });
 }
+
+function resetearFormularioModal() {
+    const inputId = document.getElementById("idEditando");
+    const tituloModal = document.getElementById("tituloModalForm");
+    const btnGuardar = document.getElementById("btnGuardarForm");
+
+    if (inputId) inputId.value = "";
+    if (tituloModal) tituloModal.textContent = "Agregar Registro";
+    if (btnGuardar) btnGuardar.textContent = "Guardar";
+
+    formRegistro.reset();
+
+    if (camposExtra) {
+        camposExtra.innerHTML = `
+            <div class="fila-extra">
+                <input type="text" placeholder="Dato (ej. Especialidad)" class="extra-k">
+                <input type="text" placeholder="Valor (ej. Frenos y suspensión)" class="extra-v">
+            </div>
+        `;
+    }
+}
+
+window.abrirEditar = function(id) {
+    const item = registros.find((r) => r._id === id);
+    if (!item || !modalForm) return;
+
+    const inputId = document.getElementById("idEditando");
+    const tituloModal = document.getElementById("tituloModalForm");
+    const btnGuardar = document.getElementById("btnGuardarForm");
+
+    if (inputId) inputId.value = item._id;
+    if (tituloModal) tituloModal.textContent = "Editar Registro";
+    if (btnGuardar) btnGuardar.textContent = "Actualizar";
+
+    document.getElementById("nombreReg").value = item.nombre || item.titulo || "";
+    document.getElementById("promoReg").value = item.promocion || "";
+    document.getElementById("ubicacionReg").value = item.ubicacion || item.modalidad || "";
+    document.getElementById("horarioReg").value = item.horario || item.descripcion || "";
+
+    const extrasObj = item.extras && typeof item.extras === "object" ? { ...item.extras } : {};
+    const imgActual = item.imagen || item.foto || item.imagenUrl || extrasObj.imagen || extrasObj.foto || "";
+    document.getElementById("imagenReg").value = imgActual;
+
+    delete extrasObj.imagen;
+    delete extrasObj.foto;
+
+    const entries = Object.entries(extrasObj);
+    if (camposExtra) {
+        if (entries.length) {
+            camposExtra.innerHTML = entries
+                .map(([k, v]) => `
+                    <div class="fila-extra">
+                        <input type="text" placeholder="Dato" class="extra-k" value="${escaparAtributo(k)}">
+                        <input type="text" placeholder="Valor" class="extra-v" value="${escaparAtributo(v)}">
+                    </div>
+                `)
+                .join("");
+        } else {
+            camposExtra.innerHTML = `
+                <div class="fila-extra">
+                    <input type="text" placeholder="Dato (ej. Especialidad)" class="extra-k">
+                    <input type="text" placeholder="Valor (ej. Frenos y suspensión)" class="extra-v">
+                </div>
+            `;
+        }
+    }
+
+    modalForm.classList.add("active");
+};
+
+window.eliminarComercio = async function(id) {
+    const item = registros.find((r) => r._id === id);
+    const nombre = item?.nombre || item?.titulo || "este comercio";
+
+    const confirmar = confirm(`¿Seguro que deseas eliminar "${nombre}"?`);
+    if (!confirmar) return;
+
+    try {
+        const res = await fetch(`${API_URL}/${id}`, {
+            method: "DELETE"
+        });
+        if (!res.ok) throw new Error("No se pudo eliminar");
+        await cargarServicios();
+    } catch (err) {
+        console.error(err);
+        alert("Error al eliminar el comercio en MongoDB.");
+    }
+};
 
 window.verInfo = function(id) {
     const item = registros.find((r) => r._id === id);
@@ -148,6 +273,7 @@ window.agregarCampoExtra = function() {
 
 if (btnAbrirForm && modalForm) {
     btnAbrirForm.addEventListener("click", () => {
+        resetearFormularioModal();
         modalForm.classList.add("active");
     });
 }
@@ -203,24 +329,20 @@ if (formRegistro) {
             extras
         };
 
+        const idEditando = document.getElementById("idEditando")?.value.trim();
+        const urlPeticion = idEditando ? `${API_URL}/${idEditando}` : API_URL;
+        const metodoPeticion = idEditando ? "PUT" : "POST";
+
         try {
-            const res = await fetch(API_URL, {
-                method: "POST",
+            const res = await fetch(urlPeticion, {
+                method: metodoPeticion,
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(nuevoDoc)
             });
             if (!res.ok) throw new Error("No se pudo guardar");
 
             await cargarServicios();
-            formRegistro.reset();
-            if (camposExtra) {
-                camposExtra.innerHTML = `
-                    <div class="fila-extra">
-                        <input type="text" placeholder="Dato (ej. Especialidad)" class="extra-k">
-                        <input type="text" placeholder="Valor (ej. Frenos y suspensión)" class="extra-v">
-                    </div>
-                `;
-            }
+            resetearFormularioModal();
             window.cerrarModal("modalForm");
         } catch (err) {
             console.error(err);

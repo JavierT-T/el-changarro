@@ -49,6 +49,7 @@
 }
 
 .shop-card {
+    position: relative;
     background-color: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 16px;
@@ -64,10 +65,57 @@
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
 }
 
+/* Botones circulares (Editar / Eliminar) arriba a la derecha */
+.card-top-actions {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    gap: 8px;
+    z-index: 2;
+}
+
+.btn-circle-action {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.btn-circle-action svg {
+    width: 15px;
+    height: 15px;
+}
+
+.btn-circle-action:hover {
+    transform: translateY(-1px);
+}
+
+.btn-edit-circle:hover {
+    background-color: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+}
+
+.btn-delete-circle:hover {
+    background-color: #fef2f2;
+    border-color: #fca5a5;
+    color: #dc2626;
+}
+
 .shop-header {
     display: flex;
     align-items: center;
     gap: 1.25rem;
+    padding-right: 4.5rem;
 }
 
 .shop-avatar {

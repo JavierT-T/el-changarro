@@ -37,14 +37,15 @@
         <div class="shops-grid" id="gridComercios"></div>
     </main>
 
-    <!-- Cuadrito para agregar datos (NoSQL - independiente de SQL) -->
+    <!-- Cuadrito para agregar o editar datos (NoSQL - independiente de SQL) -->
     <div class="modal-bg" id="modalForm">
         <div class="modal-card">
             <div class="modal-top">
-                <h3>Agregar Registro</h3>
+                <h3 id="tituloModalForm">Agregar Registro</h3>
                 <button type="button" class="modal-close" onclick="cerrarModal('modalForm')">&times;</button>
             </div>
             <form id="formRegistro">
+                <input type="hidden" id="idEditando">
                 <div class="campo">
                     <label for="nombreReg">Nombre del comercio o servicio</label>
                     <input type="text" id="nombreReg" placeholder="Ej. Taller Mecánico López" required>
@@ -81,7 +82,7 @@
 
                 <div class="modal-pie">
                     <button type="button" class="btn-cancel" onclick="cerrarModal('modalForm')">Cancelar</button>
-                    <button type="submit" class="btn-submit-pill">Guardar</button>
+                    <button type="submit" id="btnGuardarForm" class="btn-submit-pill">Guardar</button>
                 </div>
             </form>
         </div>
