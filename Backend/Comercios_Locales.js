@@ -164,6 +164,49 @@ app.get("/api/nosql/publicaciones", async (req, res) => {
   }
 });
 
+// 3. EDITAR una publicación por su _id
+app.put("/api/nosql/publicaciones/:id", async (req, res) => {
+  try {
+    const datosActualizar = { ...req.body };
+    delete datosActualizar._id;
+
+    const resultado = await mongoose.connection.db
+      .collection("publicaciones")
+      .findOneAndUpdate(
+        construirFiltroId(req.params.id),
+        { $set: datosActualizar },
+        { returnDocument: "after" }
+      );
+
+    if (!resultado) {
+      return res.status(404).json({ error: "Publicación no encontrada" });
+    }
+
+    res.json(resultado);
+  } catch (error) {
+    console.error("Error en PUT /api/nosql/publicaciones/:id:", error);
+    res.status(500).json({ error: "Error al actualizar la publicación" });
+  }
+});
+
+// 4. ELIMINAR una publicación por su _id
+app.delete("/api/nosql/publicaciones/:id", async (req, res) => {
+  try {
+    const eliminado = await mongoose.connection.db
+      .collection("publicaciones")
+      .deleteOne(construirFiltroId(req.params.id));
+
+    if (!eliminado.deletedCount) {
+      return res.status(404).json({ error: "Publicación no encontrada" });
+    }
+
+    res.json({ mensaje: "Publicación eliminada correctamente", id: req.params.id });
+  } catch (error) {
+    console.error("Error en DELETE /api/nosql/publicaciones/:id:", error);
+    res.status(500).json({ error: "Error al eliminar la publicación" });
+  }
+});
+
 // ==========================================
 // 3. RUTAS SQL (SUPABASE) - LOGIN
 // ==========================================

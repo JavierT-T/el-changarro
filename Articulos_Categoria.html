@@ -35,9 +35,35 @@
       </div>
     </div>
 
-    <!-- CUADRÍCULA DE TARJETAS (2 COLUMNAS IGUAL QUE COMERCIOS LOCALES) -->
+    <!-- CUADRÍCULA DE TARJETAS -->
     <div id="grid-articulos" class="grid-tarjetas"></div>
   </main>
+
+  <!-- MODAL PARA EDITAR PUBLICACIÓN -->
+  <div id="modal-editar" class="modal-fondo">
+    <div class="modal-caja">
+      <h3>Editar Publicación</h3>
+      <form id="form-editar-publicacion">
+        <input type="hidden" id="edit-id">
+        <div class="modal-campo">
+          <label for="edit-titulo">Título del artículo</label>
+          <input type="text" id="edit-titulo" required>
+        </div>
+
+        <div id="edit-atributos-dinamicos"></div>
+
+        <div class="modal-campo modal-campo-check">
+          <input type="checkbox" id="edit-trueque">
+          <label for="edit-trueque">Acepta Trueque</label>
+        </div>
+
+        <div class="modal-botones">
+          <button type="button" class="btn-cancelar" onclick="cerrarModalEditar()">Cancelar</button>
+          <button type="submit" class="btn-guardar-modal">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script>
     const params = new URLSearchParams(window.location.search);
@@ -47,10 +73,13 @@
     const gridEl = document.getElementById('grid-articulos');
     const buscadorEl = document.getElementById('buscador-articulos');
 
+    const modalEditar = document.getElementById('modal-editar');
+    const formEditar = document.getElementById('form-editar-publicacion');
+    const contenedorEditAtributos = document.getElementById('edit-atributos-dinamicos');
+
     tituloEl.textContent = categoriaActual;
     let listaArticulos = [];
 
-    // Icono visual según la categoría
     const iconosCategoria = {
       'Herramientas y Ferretería': '🛠️',
       'Ropa y Artesanías': '👕',
@@ -88,18 +117,15 @@
       gridEl.innerHTML = articulos.map(art => {
         const attrs = art.atributos_dinamicos || {};
         
-        // Primer atributo destacado como etiqueta azul (igual que la etiqueta amarilla/azul de Comercios Locales)
         const entradas = Object.entries(attrs).filter(([k, v]) => v && k !== 'color');
         const etiquetaPrincipal = entradas.length > 0
           ? `<span class="badge-destacado">🏷️ ${entradas[0][0]}: ${entradas[0][1]}</span>`
           : `<span class="badge-destacado">🏷️ ${art.categoria}</span>`;
 
-        // Resto de atributos dinámicos listados con iconos limpios
         const detallesRestantes = entradas.slice(1).map(([clave, valor]) => `
           <p class="dato-fila"><span>🔹</span> <strong style="text-transform:capitalize;">${clave}:</strong> ${valor}</p>
         `).join('');
 
-        // Si tiene color seleccionado (en Ropa y Artesanías), mostrar su círculo de color
         const filaColor = attrs.color
           ? `<p class="dato-fila"><span>🎨</span> <strong>Color:</strong> <span class="muestra-color" style="background:${attrs.color};"></span></p>`
           : '';
@@ -125,12 +151,94 @@
             </div>
 
             <a href="Trueque.html" class="btn-accion">Ver Detalles / Truequear</a>
+
+            <div class="acciones-tarjeta">
+              <button type="button" class="btn-editar" onclick="abrirModalEditar('${art._id}')">✏️ Editar</button>
+              <button type="button" class="btn-eliminar" onclick="eliminarPublicacion('${art._id}')">🗑️ Eliminar</button>
+            </div>
           </article>
         `;
       }).join('');
     }
 
-    // Filtro en tiempo real con el buscador
+    function abrirModalEditar(id) {
+      const articulo = listaArticulos.find(item => String(item._id) === String(id));
+      if (!articulo) return;
+
+      document.getElementById('edit-id').value = articulo._id;
+      document.getElementById('edit-titulo').value = articulo.titulo || '';
+      document.getElementById('edit-trueque').checked = Boolean(articulo.acepta_trueque);
+
+      const attrs = articulo.atributos_dinamicos || {};
+      contenedorEditAtributos.innerHTML = Object.entries(attrs).map(([clave, valor]) => {
+        const tipoInput = clave === 'color' ? 'color' : 'text';
+        return `
+          <div class="modal-campo">
+            <label>${clave}</label>
+            <input type="${tipoInput}" name="${clave}" class="edit-dato-dinamico" value="${valor || ''}">
+          </div>
+        `;
+      }).join('');
+
+      modalEditar.classList.add('activo');
+    }
+
+    function cerrarModalEditar() {
+      modalEditar.classList.remove('activo');
+    }
+
+    formEditar.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const id = document.getElementById('edit-id').value;
+      const atributosActualizados = {};
+      document.querySelectorAll('.edit-dato-dinamico').forEach(input => {
+        atributosActualizados[input.name] = input.value;
+      });
+
+      const payload = {
+        titulo: document.getElementById('edit-titulo').value.trim(),
+        acepta_trueque: document.getElementById('edit-trueque').checked,
+        atributos_dinamicos: atributosActualizados
+      };
+
+      try {
+        const respuesta = await fetch(`/api/nosql/publicaciones/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!respuesta.ok) throw new Error('No se pudo actualizar');
+
+        cerrarModalEditar();
+        alert('¡Publicación actualizada correctamente!');
+        cargarArticulos();
+      } catch (error) {
+        console.error('Error al actualizar:', error);
+        alert('Error al guardar los cambios en el servidor');
+      }
+    });
+
+    async function eliminarPublicacion(id) {
+      const confirmar = confirm('¿Seguro que deseas eliminar esta publicación?');
+      if (!confirmar) return;
+
+      try {
+        const respuesta = await fetch(`/api/nosql/publicaciones/${id}`, {
+          method: 'DELETE'
+        });
+
+        if (!respuesta.ok) throw new Error('No se pudo eliminar');
+
+        alert('Publicación eliminada');
+        cargarArticulos();
+      } catch (error) {
+        console.error('Error al eliminar:', error);
+        alert('Error al eliminar la publicación');
+      }
+    }
+
     buscadorEl.addEventListener('input', (e) => {
       const q = e.target.value.toLowerCase().trim();
       const filtrados = listaArticulos.filter(art =>
