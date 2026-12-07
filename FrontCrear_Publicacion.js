@@ -27,8 +27,8 @@ const plantillas = {
       <label>Material</label>
       <select name="material" class="dato-dinamico">
         <option value="Algodón">Algodón</option>
-        <option value="Barro">Barro / Cerámica</option>
-        <option value="Madera">Madera</option>
+        <option value="Mezclilla">Mezclilla</option>
+        <option value="Lana">Lana</option>
         <option value="Piel">Piel / Cuero</option>
       </select>
     </div>
