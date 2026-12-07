@@ -148,6 +148,38 @@ app.get("/api/nosql/publicaciones", async (req, res) => {
   }
 });
 
+const pool = require("./dbSupabase");
+
+// Ruta de inicio de sesión contra Supabase
+app.post("/api/sql/login", async (req, res) => {
+  const { correo, password } = req.body;
+  try {
+    const resultado = await pool.query(
+      "SELECT * FROM usuarios WHERE correo = $1",
+      [correo]
+    );
+
+    if (resultado.rows.length === 0) {
+      return res.status(401).json({ error: "Correo o contraseña incorrectos" });
+    }
+
+    const usuario = resultado.rows[0];
+    const passGuardada = usuario.password_hash || usuario.password || usuario.contrasena;
+
+    if (passGuardada !== password) {
+      return res.status(401).json({ error: "Correo o contraseña incorrectos" });
+    }
+
+    res.json({
+      mensaje: "Inicio de sesión exitoso",
+      usuario: { id: usuario.id, nombre: usuario.nombre, correo: usuario.correo }
+    });
+  } catch (error) {
+    console.error("Error en POST /api/sql/login:", error.message);
+    res.status(500).json({ error: "Error interno al consultar la base de datos" });
+  }
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Servidor corriendo en http://localhost:${PORT}`);
