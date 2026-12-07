@@ -1,126 +1,275 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>El Changarro - Confirmación de Trueque</title>
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/Trueque.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zona de Trueques y Transacciones - El Changarro</title>
+  <link rel="stylesheet" href="css/Articulos_Categoria.css">
+  <link rel="stylesheet" href="css/Trueque.css">
 </head>
 <body>
 
-    <!-- Barra de Navegación Superior -->
-    <header class="navbar">
-        <div class="nav-brand">
-            <h1>El Changarro</h1>
+  <!-- BARRA DE NAVEGACIÓN SUPERIOR -->
+  <header class="navbar">
+    <a href="catalogo-1.html" class="logo">El Changarro</a>
+    <nav class="nav-links">
+      <a href="catalogo-1.html">Categorías</a>
+      <a href="Comercios_Locales.html">Comercios Locales</a>
+      <a href="Trueque.html">Trueque</a>
+      <a href="Buscador.html">Explorar Catálogo</a>
+      <a href="Crear_Publicacion.html" class="btn-nav-crear">+ Crear Publicación</a>
+      <a href="Login.html">Cerrar Sesión</a>
+    </nav>
+  </header>
+
+  <main class="contenedor-principal">
+    <div class="cabecera-seccion">
+      <div class="titulo-con-volver">
+        <a href="catalogo-1.html" class="btn-volver" title="Volver a Categorías">←</a>
+        <h2>Trueques y Transacciones</h2>
+      </div>
+    </div>
+
+    <!-- FORMULARIO PARA REGISTRAR TRANSACCIÓN EN SUPABASE -->
+    <section class="panel-trueque">
+      <h3>Registrar Nueva Propuesta</h3>
+      <p class="subtitulo-panel">Selecciona el artículo de interés, el vendedor y el tipo de operación.</p>
+
+      <form id="form-transaccion" class="form-grid-trueque">
+        <div class="campo-trueque">
+          <label for="select-articulo">Artículo de referencia (Catálogo):</label>
+          <select id="select-articulo" required>
+            <option value="">Cargando artículos...</option>
+          </select>
         </div>
-        <nav class="nav-links">
-            <a href="catalogo-1.html">Categorías</a>
-            <a href="Comercios_Locales.html">Comercios Locales</a>
-            <a href="Trueque.html">Trueque</a>
-            <a href="Buscador.html">Explorar Catálogo</a>
-            <a href="Crear_Publicacion.html" class="btn-nav-crear">+ Crear Publicación</a>
-            <a href="Login.html" class="logout-link">Cerrar Sesión</a>
-        </nav>
-    </header>
 
-    <!-- Contenido Principal -->
-    <main class="main-container">
-        <div class="page-header">
-            <h2>Confirmación de Trueque</h2>
+        <div class="campo-trueque">
+          <label for="select-vendedor">Vendedor / Dueño del artículo:</label>
+          <select id="select-vendedor" required>
+            <option value="">Cargando usuarios...</option>
+          </select>
         </div>
 
-        <!-- Layout de 2 columnas (Izquierda: Vendedor + Artículo | Derecha: Resumen) -->
-        <div class="trade-layout">
-            
-            <!-- Columna Izquierda -->
-            <div class="trade-left">
-                
-                <!-- Tarjeta: Detalles del Vendedor -->
-                <div class="trade-card">
-                    <h3 class="card-section-title">Detalles del Vendedor</h3>
-                    <div class="seller-info">
-                        <div class="seller-initials">AR</div>
-                        <div class="seller-meta">
-                            <div class="seller-badges">
-                                <span class="badge-verified">✔ Verificado</span>
-                                <span class="seller-stars">⭐ 4.8</span>
-                            </div>
-                            <h4>Alex 'Eco_Trader' R.</h4>
-                            <p>Miembro desde 2021</p>
-                        </div>
-                    </div>
-                </div>
+        <div class="campo-trueque">
+          <label for="select-tipo">Tipo de operación:</label>
+          <select id="select-tipo" required>
+            <option value="TRUEQUE">🔄 Trueque</option>
+            <option value="COMPRA">💵 Compra Directa</option>
+          </select>
+        </div>
 
-                <!-- Tarjeta: Detalles del Artículo -->
-                <div class="trade-card">
-                    <h3 class="card-section-title">Detalles del Artículo</h3>
-                    <div class="item-info">
-                        <div class="item-image-placeholder">
-                            <span>🚲</span>
-                        </div>
-                        <div class="item-specs">
-                            <h4>Bicicleta Urbana Vintage Verde</h4>
-                            <p class="item-condition">Usada · Excelente Estado</p>
-                            <p class="item-desc">Cuadro: Acero, talla L | 3 velocidades, incluye canastilla delantera de mimbre.</p>
-                        </div>
-                    </div>
-                </div>
+        <div class="campo-trueque">
+          <label for="input-monto">Monto / Diferencia ($ MXN):</label>
+          <input type="number" id="input-monto" step="0.01" min="0" value="0" required>
+        </div>
 
+        <div class="campo-completo">
+          <button type="submit" class="btn-enviar-trueque">Registrar Transacción</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- LISTADO DE TRANSACCIONES (DOBLE JOIN CON USUARIOS) -->
+    <section class="seccion-historial">
+      <h3>Historial de Transacciones</h3>
+      <div id="lista-transacciones" class="grid-tarjetas"></div>
+    </section>
+  </main>
+
+  <script>
+    const selectArticulo = document.getElementById("select-articulo");
+    const selectVendedor = document.getElementById("select-vendedor");
+    const formTransaccion = document.getElementById("form-transaccion");
+    const listaTransaccionesEl = document.getElementById("lista-transacciones");
+
+    let listaUsuariosSQL = [];
+
+    function obtenerUsuarioActual() {
+      try {
+        const guardado = JSON.parse(localStorage.getItem("usuario"));
+        if (guardado && guardado.id) return guardado;
+      } catch (_) {}
+      // Si no hay sesión en localStorage, toma el primer usuario real de Supabase
+      return listaUsuariosSQL.length > 0 ? listaUsuariosSQL[0] : null;
+    }
+
+    // 1. Cargar artículos desde MongoDB
+    async function cargarArticulos() {
+      try {
+        const res = await fetch("/api/nosql/publicaciones");
+        const articulos = await res.json();
+
+        if (articulos.length === 0) {
+          selectArticulo.innerHTML = `<option value="">No hay artículos publicados</option>`;
+          return;
+        }
+
+        selectArticulo.innerHTML = `<option value="">-- Selecciona un artículo --</option>` +
+          articulos.map(art => `
+            <option value="${art._id}">${art.titulo} (${art.categoria})</option>
+          `).join("");
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const preseleccionado = urlParams.get("articuloId");
+        if (preseleccionado) selectArticulo.value = preseleccionado;
+      } catch (error) {
+        console.error(error);
+        selectArticulo.innerHTML = `<option value="">Error al cargar artículos</option>`;
+      }
+    }
+
+    // 2. Cargar usuarios desde Supabase para elegir vendedor_id
+    async function cargarUsuarios() {
+      try {
+        const res = await fetch("/api/sql/usuarios");
+        const usuarios = await res.json();
+        listaUsuariosSQL = usuarios;
+
+        const usuarioActual = obtenerUsuarioActual();
+        const otrosUsuarios = usuarioActual
+          ? usuarios.filter(u => Number(u.id) !== Number(usuarioActual.id))
+          : usuarios;
+        const listaMostrar = otrosUsuarios.length > 0 ? otrosUsuarios : usuarios;
+
+        selectVendedor.innerHTML = `<option value="">-- Selecciona un vendedor --</option>` +
+          listaMostrar.map(u => `
+            <option value="${u.id}">${u.nombre} (${u.email})</option>
+          `).join("");
+      } catch (error) {
+        console.error(error);
+        selectVendedor.innerHTML = `<option value="">Error al cargar usuarios</option>`;
+      }
+    }
+
+    // 3. Cargar transacciones desde PostgreSQL
+    async function cargarTransacciones() {
+      listaTransaccionesEl.innerHTML = `<p class="mensaje-estado">Cargando transacciones...</p>`;
+
+      try {
+        const res = await fetch("/api/sql/transacciones");
+        if (!res.ok) throw new Error("Error al consultar transacciones");
+
+        const transacciones = await res.json();
+
+        if (transacciones.length === 0) {
+          listaTransaccionesEl.innerHTML = `
+            <div class="tarjeta-vacia">
+              <p>Aún no hay transacciones registradas en la base de datos.</p>
             </div>
+          `;
+          return;
+        }
 
-            <!-- Columna Derecha: Resumen del Trueque -->
-            <div class="trade-right">
-                <div class="trade-card summary-card">
-                    <h3 class="card-section-title">Resumen del Trueque</h3>
-                    
-                    <div class="summary-row">
-                        <span class="summary-icon">📅</span>
-                        <div>
-                            <small>Tipo de Transacción</small>
-                            <p>Compra y Solicitud de Trueque</p>
-                        </div>
-                    </div>
+        listaTransaccionesEl.innerHTML = transacciones.map(t => {
+          const estatusUpper = (t.estatus || "PENDIENTE").toUpperCase();
+          const claseEstatus = estatusUpper === "COMPLETADO"
+            ? "estado-aceptado"
+            : estatusUpper === "RECHAZADO"
+              ? "estado-rechazado"
+              : "estado-pendiente";
 
-                    <div class="summary-row">
-                        <span class="summary-icon">💵</span>
-                        <div>
-                            <small>Monto Total</small>
-                            <p class="price-highlight">$450.00 MXN / EcoCréditos</p>
-                        </div>
-                    </div>
+          const fecha = new Date(t.fecha).toLocaleDateString("es-MX", {
+            day: "2-digit", month: "short", year: "numeric"
+          });
 
-                    <div class="summary-row">
-                        <span class="summary-icon">🚚</span>
-                        <div>
-                            <small>Entrega Estimada</small>
-                            <p>28 Nov - 30 Nov</p>
-                        </div>
-                    </div>
+          const botonesDecision = estatusUpper === "PENDIENTE"
+            ? `
+              <div class="acciones-tarjeta">
+                <button type="button" class="btn-aceptar-trueque" onclick="cambiarEstatus(${t.id}, 'COMPLETADO')">✅ Completar</button>
+                <button type="button" class="btn-eliminar" onclick="cambiarEstatus(${t.id}, 'RECHAZADO')">❌ Rechazar</button>
+              </div>
+            `
+            : "";
 
-                    <a href="catalogo-1.html" class="btn-confirm-trade">
-                        CONFIRMAR TRUEQUE Y ORDEN &gt;
-                    </a>
-
-                    <div class="terms-link">
-                        <a href="#">Revisar Términos y Condiciones</a>
-                    </div>
+          return `
+            <article class="tarjeta-item">
+              <div class="tarjeta-top">
+                <div class="avatar-articulo">🤝</div>
+                <div class="info-principal">
+                  <h3>${t.tipo} #${t.id}</h3>
+                  <span class="badge-estado ${claseEstatus}">${estatusUpper}</span>
                 </div>
-            </div>
+              </div>
 
-        </div>
-    </main>
+              <div class="separador"></div>
 
-    <!-- Pie de página discreto -->
-    <footer class="simple-footer">
-        <div class="footer-links">
-            <a href="#">Centro de Ayuda</a>
-            <a href="#">Sobre Nosotros</a>
-            <a href="#">Contacto</a>
-            <a href="#">Política de Privacidad</a>
-        </div>
-        <p>© 2026 El Changarro</p>
-    </footer>
+              <div class="tarjeta-detalles">
+                <p class="dato-fila"><span>🛒</span> <strong>Comprador:</strong> ${t.comprador_nombre}</p>
+                <p class="dato-fila"><span>🏪</span> <strong>Vendedor:</strong> ${t.vendedor_nombre}</p>
+                <p class="dato-fila"><span>💰</span> <strong>Monto:</strong> $${Number(t.monto).toFixed(2)} MXN</p>
+                <p class="dato-fila"><span>📅</span> <strong>Fecha:</strong> ${fecha}</p>
+              </div>
+
+              ${botonesDecision}
+            </article>
+          `;
+        }).join("");
+      } catch (error) {
+        console.error(error);
+        listaTransaccionesEl.innerHTML = `<p class="mensaje-estado error">No se pudieron cargar las transacciones.</p>`;
+      }
+    }
+
+    // 4. Guardar nueva transacción en PostgreSQL (POST)
+    formTransaccion.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const comprador = obtenerUsuarioActual();
+      if (!comprador) {
+        alert("No hay usuarios registrados en Supabase para asignar como comprador.");
+        return;
+      }
+
+      const payload = {
+        comprador_id: comprador.id,
+        vendedor_id: selectVendedor.value,
+        tipo: document.getElementById("select-tipo").value,
+        monto: document.getElementById("input-monto").value
+      };
+
+      try {
+        const res = await fetch("/api/sql/transacciones", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Error al guardar transacción");
+
+        formTransaccion.reset();
+        document.getElementById("input-monto").value = 0;
+        alert("¡Transacción registrada en Supabase!");
+        cargarTransacciones();
+      } catch (error) {
+        console.error(error);
+        alert("Detalle del error: " + error.message);
+      }
+    });
+
+    // 5. Actualizar estatus en PostgreSQL (PUT)
+    async function cambiarEstatus(id, nuevoEstatus) {
+      try {
+        const res = await fetch(`/api/sql/transacciones/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ estatus: nuevoEstatus })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Error al actualizar estatus");
+
+        cargarTransacciones();
+      } catch (error) {
+        console.error(error);
+        alert("Detalle del error: " + error.message);
+      }
+    }
+
+    cargarArticulos();
+    cargarUsuarios();
+    cargarTransacciones();
+  </script>
 
 </body>
 </html>

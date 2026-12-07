@@ -164,7 +164,7 @@ app.get("/api/nosql/publicaciones", async (req, res) => {
   }
 });
 
-// 3. EDITAR una publicación por su _id
+// EDITAR una publicación por su _id
 app.put("/api/nosql/publicaciones/:id", async (req, res) => {
   try {
     const datosActualizar = { ...req.body };
@@ -189,7 +189,7 @@ app.put("/api/nosql/publicaciones/:id", async (req, res) => {
   }
 });
 
-// 4. ELIMINAR una publicación por su _id
+// ELIMINAR una publicación por su _id
 app.delete("/api/nosql/publicaciones/:id", async (req, res) => {
   try {
     const eliminado = await mongoose.connection.db
@@ -259,6 +259,106 @@ app.post("/api/auth/login", async (req, res) => {
   } catch (error) {
     console.error("Error en /api/auth/login:", error);
     return res.status(500).json({ error: "Error interno al consultar la base de datos" });
+  }
+});
+
+// ==========================================
+// 4. RUTAS SQL (SUPABASE) - TRANSACCIONES / TRUEQUES
+// ==========================================
+
+// Obtener lista de usuarios (para seleccionar a quién proponerle el trueque/compra)
+app.get("/api/sql/usuarios", async (req, res) => {
+  try {
+    const resultado = await pool.query(
+      "SELECT id, nombre, email FROM usuarios ORDER BY nombre ASC"
+    );
+    res.json(resultado.rows);
+  } catch (error) {
+    console.error("Error en GET /api/sql/usuarios:", error);
+    res.status(500).json({ error: "Error al obtener usuarios" });
+  }
+});
+
+// Obtener historial de transacciones con doble JOIN a usuarios (comprador y vendedor)
+app.get("/api/sql/transacciones", async (req, res) => {
+  try {
+    const query = `
+      SELECT 
+        t.id,
+        t.comprador_id,
+        t.vendedor_id,
+        t.tipo,
+        t.monto,
+        t.estatus,
+        t.fecha,
+        c.nombre AS comprador_nombre,
+        c.email AS comprador_email,
+        v.nombre AS vendedor_nombre,
+        v.email AS vendedor_email
+      FROM transacciones t
+      INNER JOIN usuarios c ON t.comprador_id = c.id
+      INNER JOIN usuarios v ON t.vendedor_id = v.id
+      ORDER BY t.fecha DESC
+    `;
+    const resultado = await pool.query(query);
+    res.json(resultado.rows);
+  } catch (error) {
+    console.error("Error en GET /api/sql/transacciones:", error);
+    res.status(500).json({ error: "Error al consultar transacciones" });
+  }
+});
+
+// Registrar una nueva transacción (TRUEQUE o COMPRA)
+app.post("/api/sql/transacciones", async (req, res) => {
+  const { comprador_id, vendedor_id, tipo, monto } = req.body;
+
+  if (!comprador_id || !vendedor_id || !tipo) {
+    return res.status(400).json({ error: "Faltan datos obligatorios (comprador, vendedor o tipo)" });
+  }
+
+  try {
+    const query = `
+      INSERT INTO transacciones (comprador_id, vendedor_id, tipo, monto, estatus, fecha)
+      VALUES ($1, $2, $3, $4, 'PENDIENTE', NOW())
+      RETURNING *
+    `;
+    const valores = [
+      Number(comprador_id),
+      Number(vendedor_id),
+      String(tipo).toUpperCase(),
+      Number(monto) || 0
+    ];
+
+    const resultado = await pool.query(query, valores);
+    res.status(201).json(resultado.rows[0]);
+  } catch (error) {
+    console.error("Error en POST /api/sql/transacciones:", error);
+    res.status(500).json({ error: error.detail || error.message });
+  }
+});
+
+// Actualizar estatus de la transacción (COMPLETADO / RECHAZADO)
+app.put("/api/sql/transacciones/:id", async (req, res) => {
+  const { estatus } = req.body;
+
+  if (!estatus) {
+    return res.status(400).json({ error: "Debes enviar el nuevo estatus" });
+  }
+
+  try {
+    const resultado = await pool.query(
+      "UPDATE transacciones SET estatus = $1 WHERE id = $2 RETURNING *",
+      [String(estatus).toUpperCase(), req.params.id]
+    );
+
+    if (resultado.rows.length === 0) {
+      return res.status(404).json({ error: "Transacción no encontrada" });
+    }
+
+    res.json(resultado.rows[0]);
+  } catch (error) {
+    console.error("Error en PUT /api/sql/transacciones/:id:", error);
+    res.status(500).json({ error: error.detail || error.message });
   }
 });
 
