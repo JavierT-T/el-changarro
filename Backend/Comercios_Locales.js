@@ -10,6 +10,9 @@ app.use(express.json());
 const path = require("path");
 app.use(express.static(path.join(__dirname, "..")));
 
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "..", "Login.html"));
+});
 conectarMongo();
 
 const servicioSchema = new mongoose.Schema(
@@ -105,7 +108,7 @@ app.delete("/api/nosql/servicios/:id", async (req, res) => {
     res.status(500).json({ error: "Error al eliminar el comercio" });
   }
 });
-// --- PEGAR DEBAJO DE const Servicio = mongoose.model("Servicio", servicioSchema); ---
+// Servicio = mongoose.model("Servicio", servicioSchema); ---
 
 const publicacionSchema = new mongoose.Schema(
   {
