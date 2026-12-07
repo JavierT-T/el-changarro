@@ -110,8 +110,8 @@ formulario.addEventListener('submit', async (e) => {
   const payload = {
     titulo: document.getElementById('titulo').value,
     categoria: selectCategoria.value,
-    aceptaTrueque: document.getElementById('acepta-trueque').checked,
-    atributos: atributosExtra
+    acepta_truequ: document.getElementById('acepta-trueque').checked,
+    atributos_dinamicos: atributosExtra
   };
 
   const respuesta = await fetch('/api/nosql/publicaciones', {
@@ -119,7 +119,7 @@ formulario.addEventListener('submit', async (e) => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   });
-  
+
   if (respuesta.ok) {
     alert('¡Artículo publicado correctamente!');
     formulario.reset();
