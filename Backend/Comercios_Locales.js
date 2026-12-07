@@ -1,20 +1,34 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 const mongoose = require("mongoose");
 const conectarMongo = require("./dbMongo");
+const { conectarSupabase, pool } = require("./dbSupabase");
+
+let bcrypt = null;
+try {
+  bcrypt = require("bcryptjs");
+} catch (_) {
+  // Si no está instalado bcryptjs, usa comparación directa
+}
 
 const app = express();
 app.use(cors());
 app.use(express.json());
-const path = require("path");
 app.use(express.static(path.join(__dirname, "..")));
 
+conectarMongo();
+conectarSupabase();
+
+// Página principal (Login)
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "..", "Login.html"));
 });
-conectarMongo();
 
+// ==========================================
+// 1. RUTAS NoSQL (MONGODB) - COMERCIOS LOCALES
+// ==========================================
 const servicioSchema = new mongoose.Schema(
   {
     nombre: String,
@@ -108,8 +122,10 @@ app.delete("/api/nosql/servicios/:id", async (req, res) => {
     res.status(500).json({ error: "Error al eliminar el comercio" });
   }
 });
-// Servicio = mongoose.model("Servicio", servicioSchema); ---
 
+// ==========================================
+// 2. RUTAS NoSQL (MONGODB) - PUBLICACIONES
+// ==========================================
 const publicacionSchema = new mongoose.Schema(
   {
     titulo: String,
@@ -122,7 +138,7 @@ const publicacionSchema = new mongoose.Schema(
 );
 const Publicacion = mongoose.model("Publicacion", publicacionSchema);
 
-// 1. Guardar nueva publicación desde Crear_Publicacion.html
+// Guardar nueva publicación desde Crear_Publicacion.html
 app.post("/api/nosql/publicaciones", async (req, res) => {
   try {
     const nueva = new Publicacion(req.body);
@@ -133,7 +149,7 @@ app.post("/api/nosql/publicaciones", async (req, res) => {
   }
 });
 
-// 2. Obtener publicaciones filtradas por categoría (excluyendo Servicios Locales)
+// Obtener publicaciones filtradas por categoría (excluyendo Servicios Locales)
 app.get("/api/nosql/publicaciones", async (req, res) => {
   try {
     const { categoria } = req.query;
@@ -148,35 +164,58 @@ app.get("/api/nosql/publicaciones", async (req, res) => {
   }
 });
 
-const pool = require("./dbSupabase");
+// ==========================================
+// 3. RUTAS SQL (SUPABASE) - LOGIN
+// ==========================================
+app.post("/api/auth/login", async (req, res) => {
+  const { email, password } = req.body;
 
-// Ruta de inicio de sesión contra Supabase
-app.post("/api/sql/login", async (req, res) => {
-  const { correo, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: "Ingresa tu correo y contraseña" });
+  }
+
   try {
     const resultado = await pool.query(
-      "SELECT * FROM usuarios WHERE correo = $1",
-      [correo]
+      "SELECT id, nombre, email, password_hash, telefono, fecha_registro FROM usuarios WHERE LOWER(email) = LOWER($1) LIMIT 1",
+      [email.trim()]
     );
 
     if (resultado.rows.length === 0) {
       return res.status(401).json({ error: "Correo o contraseña incorrectos" });
     }
 
-    const usuario = resultado.rows[0];
-    const passGuardada = usuario.password_hash || usuario.password || usuario.contrasena;
+    const usuarioDb = resultado.rows[0];
+    let passwordValido = false;
 
-    if (passGuardada !== password) {
+    if (
+      bcrypt &&
+      typeof usuarioDb.password_hash === "string" &&
+      (usuarioDb.password_hash.startsWith("$2a$") || usuarioDb.password_hash.startsWith("$2b$"))
+    ) {
+      passwordValido = await bcrypt.compare(password, usuarioDb.password_hash);
+    } else {
+      passwordValido = password === usuarioDb.password_hash;
+    }
+
+    if (!passwordValido) {
       return res.status(401).json({ error: "Correo o contraseña incorrectos" });
     }
 
-    res.json({
+    const usuarioSeguro = {
+      id: usuarioDb.id,
+      nombre: usuarioDb.nombre,
+      email: usuarioDb.email,
+      telefono: usuarioDb.telefono,
+      fecha_registro: usuarioDb.fecha_registro
+    };
+
+    return res.status(200).json({
       mensaje: "Inicio de sesión exitoso",
-      usuario: { id: usuario.id, nombre: usuario.nombre, correo: usuario.correo }
+      usuario: usuarioSeguro
     });
   } catch (error) {
-    console.error("Error en POST /api/sql/login:", error.message);
-    res.status(500).json({ error: "Error interno al consultar la base de datos" });
+    console.error("Error en /api/auth/login:", error);
+    return res.status(500).json({ error: "Error interno al consultar la base de datos" });
   }
 });
 
