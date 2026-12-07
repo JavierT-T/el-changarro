@@ -7,6 +7,8 @@ const conectarMongo = require("./dbMongo");
 const app = express();
 app.use(cors());
 app.use(express.json());
+const path = require("path");
+app.use(express.static(path.join(__dirname, "..")));
 
 conectarMongo();
 
@@ -101,6 +103,45 @@ app.delete("/api/nosql/servicios/:id", async (req, res) => {
   } catch (error) {
     console.error("Error en DELETE /api/nosql/servicios/:id:", error);
     res.status(500).json({ error: "Error al eliminar el comercio" });
+  }
+});
+// --- PEGAR DEBAJO DE const Servicio = mongoose.model("Servicio", servicioSchema); ---
+
+const publicacionSchema = new mongoose.Schema(
+  {
+    titulo: String,
+    categoria: String,
+    acepta_trueque: Boolean,
+    atributos_dinamicos: mongoose.Schema.Types.Mixed,
+    fecha_publicacion: { type: Date, default: Date.now }
+  },
+  { collection: "publicaciones", strict: false }
+);
+const Publicacion = mongoose.model("Publicacion", publicacionSchema);
+
+// 1. Guardar nueva publicación desde Crear_Publicacion.html
+app.post("/api/nosql/publicaciones", async (req, res) => {
+  try {
+    const nueva = new Publicacion(req.body);
+    const guardada = await nueva.save();
+    res.status(201).json(guardada);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// 2. Obtener publicaciones filtradas por categoría (excluyendo Servicios Locales)
+app.get("/api/nosql/publicaciones", async (req, res) => {
+  try {
+    const { categoria } = req.query;
+    const filtro = categoria
+      ? { categoria: categoria }
+      : { categoria: { $ne: "Servicios Locales" } };
+
+    const docs = await Publicacion.find(filtro).sort({ fecha_publicacion: -1 });
+    res.json(docs);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 

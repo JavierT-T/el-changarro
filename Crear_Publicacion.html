@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+    <html lang="es">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear Publicación - El Changarro</title>
+    <!-- Si Crear_Publicacion.css está dentro de una carpeta llamada css, escribe href="css/Crear_Publicacion.css" -->
+    <link rel="stylesheet" href="css/Crear_Publicacion.css">
+    <link rel="stylesheet" href="css/styles.css">
+    </head>
+    <body>
+        <header class="navbar">
+        <div class="nav-brand"><h1>El Changarro</h1></div>
+        <nav class="nav-links">
+            <a href="catalogo-1.html">Categorías</a>
+            <a href="Comercios_Locales.html">Comercios Locales</a>
+            <a href="Trueque.html">Trueque</a>
+            <a href="Buscador.html">Explorar Catálogo</a>
+            <a href="Crear_Publicacion.html" class="active btn-nav-crear">+ Crear Publicación</a>
+            <a href="Login.html" class="logout-link">Cerrar Sesión</a>
+        </nav>
+    </header>
+
+    <div class="contenedor-principal">
+        <div class="encabezado">
+        <a href="Comercios_Locales.html" class="btn-volver">←</a>
+        <h2>Crear Publicación</h2>
+        </div>
+
+        <form id="form-publicacion" class="tarjeta-formulario">
+        <!-- 1. SECCIÓN FIJA SUPERIOR -->
+        <h3>Detalles Básicos</h3>
+        <div class="fila-dos-columnas">
+            <div class="campo">
+            <label for="titulo">Título del artículo</label>
+            <input type="text" id="titulo" placeholder="Ej. Bicicleta urbana" required>
+            </div>
+
+            <div class="campo">
+            <label for="categoria">Categoría</label>
+            <select id="categoria" required>
+                <option value="Ropa y Artesanías">Ropa y Artesanías</option>
+                <option value="Herramientas y Ferretería">Herramientas y Ferretería</option>
+                <option value="Electrónicos">Electrónicos</option>
+                
+            </select>
+            </div>
+        </div>
+
+        <!-- 2. SECCIÓN DINÁMICA (JavaScript inserta los campos aquí) -->
+        <h3>Atributos del Artículo</h3>
+        <div id="contenedor-atributos" class="fila-dos-columnas"></div>
+
+        <!-- 3. SECCIÓN FIJA INFERIOR -->
+        <h3>Imágenes</h3>
+        <div class="zona-imagenes">
+            <input type="file" id="imagenes" accept="image/*" multiple>
+        </div>
+
+        <div class="campo-checkbox">
+            <input type="checkbox" id="acepta-trueque" checked>
+            <label for="acepta-trueque">¿Acepta Trueque?</label>
+        </div>
+
+        <button type="submit" class="btn-publicar">Publicar Artículo</button>
+        </form>
+    </div>
+
+    <!-- Si FrontCrear_Publicacion.js está dentro de una carpeta llamada JS, escribe src="JS/FrontCrear_Publicacion.js" -->
+    <script src="FrontCrear_Publicacion.js"></script>
+    </body>
+    </html>

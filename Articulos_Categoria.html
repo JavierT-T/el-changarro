@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Artículos por Categoría - El Changarro</title>
+  <link rel="stylesheet" href="css/Articulos_Categoria.css">
+</head>
+<body>
+
+  <!-- BARRA DE NAVEGACIÓN SUPERIOR -->
+  <header class="navbar">
+    <a href="catalogo-1.html" class="logo">El Changarro</a>
+    <nav class="nav-links">
+      <a href="catalogo-1.html">Categorías</a>
+      <a href="Comercios_Locales.html">Comercios Locales</a>
+      <a href="Trueque.html">Trueque</a>
+      <a href="Buscador.html">Explorar Catálogo</a>
+      <a href="Crear_Publicacion.html" class="btn-nav-crear">+ Crear Publicación</a>
+      <a href="Login.html">Cerrar Sesión</a>
+    </nav>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="contenedor-principal">
+    <div class="cabecera-seccion">
+      <div class="titulo-con-volver">
+        <a href="catalogo-1.html" class="btn-volver" title="Volver a Categorías">←</a>
+        <h2 id="titulo-categoria">Cargando categoría...</h2>
+      </div>
+
+      <div class="acciones-barra">
+        <input type="text" id="buscador-articulos" placeholder="Buscar artículos o características..." class="input-buscador">
+        <a href="Crear_Publicacion.html" class="btn-agregar">+ Agregar</a>
+      </div>
+    </div>
+
+    <!-- CUADRÍCULA DE TARJETAS (2 COLUMNAS IGUAL QUE COMERCIOS LOCALES) -->
+    <div id="grid-articulos" class="grid-tarjetas"></div>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const categoriaActual = params.get('categoria') || 'Electrónicos';
+
+    const tituloEl = document.getElementById('titulo-categoria');
+    const gridEl = document.getElementById('grid-articulos');
+    const buscadorEl = document.getElementById('buscador-articulos');
+
+    tituloEl.textContent = categoriaActual;
+    let listaArticulos = [];
+
+    // Icono visual según la categoría
+    const iconosCategoria = {
+      'Herramientas y Ferretería': '🛠️',
+      'Ropa y Artesanías': '👕',
+      'Electrónicos': '💻'
+    };
+
+    async function cargarArticulos() {
+      gridEl.innerHTML = '<p class="mensaje-estado">Cargando publicaciones...</p>';
+
+      try {
+        const res = await fetch(`/api/nosql/publicaciones?categoria=${encodeURIComponent(categoriaActual)}`);
+        if (!res.ok) throw new Error('Error al consultar MongoDB');
+
+        listaArticulos = await res.json();
+        pintarTarjetas(listaArticulos);
+      } catch (error) {
+        console.error(error);
+        gridEl.innerHTML = '<p class="mensaje-estado error">No se pudo conectar con el servidor.</p>';
+      }
+    }
+
+    function pintarTarjetas(articulos) {
+      if (articulos.length === 0) {
+        gridEl.innerHTML = `
+          <div class="tarjeta-vacia">
+            <p>Aún no hay publicaciones registradas en <strong>${categoriaActual}</strong>.</p>
+            <a href="Crear_Publicacion.html" class="btn-accion">Publicar el primer artículo</a>
+          </div>
+        `;
+        return;
+      }
+
+      const icono = iconosCategoria[categoriaActual] || '📦';
+
+      gridEl.innerHTML = articulos.map(art => {
+        const attrs = art.atributos_dinamicos || {};
+        
+        // Primer atributo destacado como etiqueta azul (igual que la etiqueta amarilla/azul de Comercios Locales)
+        const entradas = Object.entries(attrs).filter(([k, v]) => v && k !== 'color');
+        const etiquetaPrincipal = entradas.length > 0
+          ? `<span class="badge-destacado">🏷️ ${entradas[0][0]}: ${entradas[0][1]}</span>`
+          : `<span class="badge-destacado">🏷️ ${art.categoria}</span>`;
+
+        // Resto de atributos dinámicos listados con iconos limpios
+        const detallesRestantes = entradas.slice(1).map(([clave, valor]) => `
+          <p class="dato-fila"><span>🔹</span> <strong style="text-transform:capitalize;">${clave}:</strong> ${valor}</p>
+        `).join('');
+
+        // Si tiene color seleccionado (en Ropa y Artesanías), mostrar su círculo de color
+        const filaColor = attrs.color
+          ? `<p class="dato-fila"><span>🎨</span> <strong>Color:</strong> <span class="muestra-color" style="background:${attrs.color};"></span></p>`
+          : '';
+
+        const textoTrueque = art.acepta_trueque ? '🔄 Acepta Trueque' : '💵 Solo Venta Directa';
+
+        return `
+          <article class="tarjeta-item">
+            <div class="tarjeta-top">
+              <div class="avatar-articulo">${icono}</div>
+              <div class="info-principal">
+                <h3>${art.titulo}</h3>
+                ${etiquetaPrincipal}
+              </div>
+            </div>
+
+            <div class="separador"></div>
+
+            <div class="tarjeta-detalles">
+              ${detallesRestantes}
+              ${filaColor}
+              <p class="dato-fila"><span>🤝</span> ${textoTrueque}</p>
+            </div>
+
+            <a href="Trueque.html" class="btn-accion">Ver Detalles / Truequear</a>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Filtro en tiempo real con el buscador
+    buscadorEl.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      const filtrados = listaArticulos.filter(art =>
+        art.titulo.toLowerCase().includes(q) ||
+        JSON.stringify(art.atributos_dinamicos || {}).toLowerCase().includes(q)
+      );
+      pintarTarjetas(filtrados);
+    });
+
+    cargarArticulos();
+  </script>
+
+</body>
+</html>

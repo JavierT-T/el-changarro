@@ -18,7 +18,7 @@
             <a href="Comercios_Locales.html">Comercios Locales</a>
             <a href="Trueque.html">Trueque</a>
             <a href="Buscador.html">Explorar Catálogo</a>
-            <a href="Creacion_Publicacion.html" class="btn-nav-crear">+ Crear Publicación</a>
+            <a href="Crear_Publicacion.html" class="btn-nav-crear">+ Crear Publicación</a>
             <a href="Login.html" class="logout-link">Cerrar Sesión</a>
             <a href="Mensajes.html" class="messages-link">
                 <span class="icon">✉</span>
@@ -36,23 +36,35 @@
 
         <!-- Cuadrícula de Tarjetas Responsiva -->
         <div class="grid-categories">
-            <div class="category-card card-orange">
+          <a href="Articulos_Categoria.html?categoria=Herramientas%20y%20Ferreter%C3%ADa" class="category-card card-orange">
                 <h3>Herramientas y Ferretería</h3>
                 <p>240 Artículos</p>
-            </div>
-            <div class="category-card card-blue">
+            </a>
+            <a href="Articulos_Categoria.html?categoria=Ropa%20y%20Artesan%C3%ADas" class="category-card card-blue">
                 <h3>Ropa y Artesanías</h3>
                 <p>315 Artículos</p>
-            </div>
-            <div class="category-card card-green">
+            </a>
+            <a href="Articulos_Categoria.html?categoria=Electr%C3%B3nicos" class="category-card card-green">
                 <h3>Electrónicos</h3>
                 <p>198 Artículos</p>
-            </div>
+            </a>
+        
             <a href="Comercios_Locales.html" class="category-card card-purple" style="text-decoration: none; display: block;">
                 <h3>Servicios Locales</h3>
                 <p>156 Servicios</p>
             </a>
         </div>
+
+        <!-- ZONA DINÁMICA: Aquí se muestran las publicaciones traídas desde MongoDB -->
+        <section id="seccion-resultados" style="display: none; margin-top: 32px; margin-bottom: 32px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+                <h3 id="titulo-categoria-activa" style="font-size: 20px; color: #0f172a; margin: 0;"></h3>
+                <button onclick="cerrarResultados()" style="background: #e2e8f0; border: none; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; color: #334155;">
+                    Limpiar filtro ✕
+                </button>
+            </div>
+            <div id="lista-articulos-categoria" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;"></div>
+        </section>
 
         <!-- Otras colecciones -->
         <div class="other-collections">
@@ -65,6 +77,7 @@
             </div>
         </div>
     </main>
+}
 
 </body>
 </html>
