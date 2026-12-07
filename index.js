@@ -1,6 +1,5 @@
 require('dotenv').config();
 const express = require('express');
-const cors = require('cors');
 const path = require('path');
 const mongoose = require('mongoose');
 const { conectarSupabase, pool } = require('./Backend/dbSupabase');
@@ -16,7 +15,7 @@ try {
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
+
 app.use(express.json());
 
 // Sirve todos tus archivos HTML y tu carpeta css automáticamente
